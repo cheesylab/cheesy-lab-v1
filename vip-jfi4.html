@@ -20,6 +20,17 @@ small{opacity:.8;max-width:520px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
 <script>
+// 🧯 RILEVATORE ERRORI: mostra nel menu gli errori del gioco (utile se il VR diventa nero)
+(function(){var E=[],box=null;function show(t){try{t=String(t||'').slice(0,220);if(E.indexOf(t)>=0||E.length>=6)return;E.push(t);
+ if(!box){box=document.createElement('div');box.style.cssText='background:#600;color:#fff;font:13px monospace;padding:8px;border-radius:8px;max-width:560px;text-align:left;white-space:pre-wrap;pointer-events:auto';
+  var u=document.getElementById('ui');if(u)u.insertBefore(box,u.firstChild);else document.body.appendChild(box)}
+ box.textContent='⚠ ERRORI (manda una foto di questo riquadro):\n'+E.join('\n')}catch(e){}}
+window.addEventListener('error',function(e){show((e.message||e)+' @'+(e.lineno||'?'))});
+window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('promise: '+(r&&(r.message||r.name)||r))});
+var ce=console.error;console.error=function(){try{show([].map.call(arguments,function(a){return a&&a.stack?String(a.stack).split('\n').slice(0,2).join(' | '):String(a)}).join(' '))}catch(x){}return ce.apply(console,arguments)};
+})();
+</script>
+<script>
 let QT=2,QCAP=2;const QTIERS=[{pr:1,fov:1,mir:3,shd:1024,env:0,bloom:0,mrt:[768,672],nm:'FAST'},{pr:1.1,fov:.5,mir:2,shd:1024,env:1,bloom:0,mrt:[896,784],nm:'HIGH'},{pr:1.35,fov:.4,mir:2,shd:1024,env:1,bloom:1,mrt:[1024,896],nm:'ULTRA'}];
 const T=THREE,scene=new T.Scene();scene.background=new T.Color(0x0b0d18);scene.fog=new T.Fog(0x0b0d18,8,60);
 const cam=new T.PerspectiveCamera(70,innerWidth/innerHeight,.05,200),rig=new T.Group();rig.add(cam);scene.add(rig);cam.position.set(0,1.6,0);
@@ -3548,7 +3559,7 @@ function atkOk(m,v){const n=performance.now();if(m.id===me())return ATK.me>n;if(
 // Ogni giocatore controlla la firma da solo: un file modificato senza la chiave privata NON puo' kickare, bannare o freezare nessuno.
 (function(){try{
 if(window.__CLAC)return;window.__CLAC=1;
-const PUB={"owner":{"kty":"EC","crv":"P-256","x":"HnibAYRpE8p6lDhXnHLmS5veQPr2Q9pFOaPZOVoFRSI","y":"7jPMdX7r3fV1u--52-7Sjd6gNv5PfqjZ0_VcHn7thFY"},"staff":{"kty":"EC","crv":"P-256","x":"i2yHNlZwC3hvcAJJmkgLp8_1RNCcJm8j9vedfQUxMrU","y":"w39DF0xeBDZ1l1dbxwuwQX6K-3r78-Vwb65XZ-iBQm0"}};
+const PUB={"owner":{"kty":"EC","crv":"P-256","x":"bo30owRX8SRCMWcM8iLD08BXovCPPR3rMaktmLTZ0U4","y":"nKW94LEPb47rqt3jrU--JI92kxq94PaMUSGweSRyp4Y"},"staff":{"kty":"EC","crv":"P-256","x":"fVRWK4DW8WxEdPG24rlYg87Md1Q4EYSOgKU-XgpkHEo","y":"I-16YuNy0nKAZy8KEIMkZKI_PS_aXBTx2LjG-pHy2rE"}};
 const PRIV=null;
 const SUB=(window.crypto&&crypto.subtle)||null,enc=new TextEncoder();
 const ALG={name:'ECDSA',namedCurve:'P-256'},SIG={name:'ECDSA',hash:'SHA-256'},FRESH=9000,NOW=()=>performance.now();
@@ -3608,12 +3619,33 @@ const _nd=netData;netData=function(id,d){
 
 // --- invio della propria firma (solo file OWNER / STAFF) ---
 if(PRIV&&SUB){
- const myK=SUB.importKey('jwk',PRIV.k,ALG,false,['sign']);myK.catch(e=>console.warn('[ANTICHEAT] chiave',e));
+ // 🔑 la chiave segreta e' cifrata con la password (PBKDF2 + AES-GCM): senza password il file e' un file normale
+ const PWK='clac_pw_'+PRIV.r,RN=PRIV.r==='owner'?'OWNER':'STAFF';let unl;const myK=new Promise(r=>{unl=r});
+ async function tryPw(pw){
+  const base=await SUB.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  const aes=await SUB.deriveKey({name:'PBKDF2',salt:ub64(PRIV.s),iterations:PRIV.n,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await SUB.decrypt({name:'AES-GCM',iv:ub64(PRIV.i)},aes,ub64(PRIV.c));
+  return SUB.importKey('jwk',JSON.parse(new TextDecoder().decode(pt)),ALG,false,['sign'])}
+ const lb=document.createElement('button');
+ lb.style.cssText='display:block;margin:10px auto;padding:12px 18px;font-size:17px;font-weight:bold;border-radius:10px;border:0;color:#fff;background:#b8860b;touch-action:manipulation';
+ const lbSet=(t,c)=>{lb.textContent=t;lb.style.background=c};
+ lbSet('🔑 LOGIN '+RN,'#b8860b');
+ const ui=document.getElementById('ui');if(ui){const h=ui.querySelector('h1');h&&h.nextSibling?ui.insertBefore(lb,h.nextSibling):ui.appendChild(lb)}
+ const getPw=()=>{try{return localStorage.getItem(PWK)}catch(e){return null}},setPw=v=>{try{v===null?localStorage.removeItem(PWK):localStorage.setItem(PWK,v)}catch(e){}};
+ let busyL=0;
+ lb.onclick=async e=>{e&&e.stopPropagation&&e.stopPropagation();if(busyL)return;
+  if(window.CL_UNLOCKED){if(confirm('Logout '+RN+'? (you will need the password again)')){setPw(null);location.reload()}return}
+  const pw=prompt('🔑 Password '+RN+':');if(!pw)return;busyL=1;lbSet('⏳ Checking...','#555');
+  try{await tryPw(pw.trim());setPw(pw.trim());location.reload()}catch(x){busyL=0;lbSet('🔑 LOGIN '+RN,'#b8860b');alert('❌ Wrong password')}};
+ const saved=getPw();
+ if(saved){lbSet('⏳ '+RN+' login...','#555');
+  tryPw(saved).then(k=>{window.CL_UNLOCKED=true;unl(k);lbSet('🔓 '+RN+' ✔ (tap = logout)','#1a7a2a')})
+   .catch(()=>{setPw(null);location.reload()})};
  let sig='',sigId='',busy=0,last=0,lh=-1;
  const hid=()=>PRIV.r==='owner'&&window.IS_OWNER!==true?1:0;
  const pkt=()=>({t:'Xau',r:PRIV.r,id:NET.id,g:sig,h:hid()});
  function tick(force){
-  if(!NET.on||!NET.id)return;
+  if(!window.CL_UNLOCKED||!NET.on||!NET.id)return;
   if(sigId!==NET.id){if(busy)return;busy=1;const id=NET.id;
    myK.then(k=>SUB.sign(SIG,k,enc.encode(txt(PRIV.r,id)))).then(s=>{sig=b64(s);sigId=id;busy=0;tick(1)}).catch(e=>{busy=0;console.warn('[ANTICHEAT] firma',e)});return}
   const n=NOW(),h=hid();if(force||h!==lh||n-last>2500){lh=h;last=n;try{netBroadcast(pkt())}catch(e){}}}
