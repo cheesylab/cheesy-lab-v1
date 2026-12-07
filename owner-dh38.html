@@ -20,6 +20,12 @@ small{opacity:.8;max-width:520px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
 <script>
+// 🔑 LOGIN owner: senza password i poteri restano spenti (i poteri veri sugli altri li decide comunque la firma dell'anticheat)
+(function(){var v=null;try{v=localStorage.getItem('clac_pw_owner')}catch(e){}
+window.CL_ROLE_OK=!!v;window.CL_UNLOCKED=false;var io=false;
+Object.defineProperty(window,'IS_OWNER',{configurable:true,get:function(){return io&&window.CL_UNLOCKED===true},set:function(x){io=!!x}})})();
+</script>
+<script>
 let QT=2,QCAP=2;const QTIERS=[{pr:1,fov:1,mir:3,shd:1024,env:0,bloom:0,mrt:[768,672],nm:'FAST'},{pr:1.1,fov:.5,mir:2,shd:1024,env:1,bloom:0,mrt:[896,784],nm:'HIGH'},{pr:1.35,fov:.4,mir:2,shd:1024,env:1,bloom:1,mrt:[1024,896],nm:'ULTRA'}];
 const T=THREE,scene=new T.Scene();scene.background=new T.Color(0x0b0d18);scene.fog=new T.Fog(0x0b0d18,8,60);
 const cam=new T.PerspectiveCamera(70,innerWidth/innerHeight,.05,200),rig=new T.Group();rig.add(cam);scene.add(rig);cam.position.set(0,1.6,0);
@@ -281,9 +287,9 @@ let hhT=3,msgT=0;const msg=(l,bg,t)=>{say(l,bg);msgT=t||2.2};
 // ---- STATO
 const LS=(k,d)=>{try{const v=localStorage.getItem('owner_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},SV=(k,v)=>{try{localStorage.setItem('owner_'+k,JSON.stringify(v))}catch(e){}};
 let coins=+LS('cc',0)||0,snowWins=+LS('snowWins',0)||0,pvpTot=+LS('pvpTot',0)||0,wins=+LS('wins',0)||0,own=LS('own',{}),eq=LS('eq',{face:-1,head:-1,hl:-1,hr:-1,bd:-1,nk:-1}),st='lobby',cd=0,surv=240,freeze=0,vel=new T.Vector3(),last=0,mi=0,mt=0,hbT=0,fsT=0,gT=0;
-coins=999999999;
+if(window.CL_ROLE_OK)coins=999999999;
 window.IS_OWNER=true;
-const save=()=>{coins=999999999;SV('cc',coins);SV('wins',wins);SV('own',own);SV('eq',eq);try{atmDraw()}catch(e){}};
+const save=()=>{if(window.CL_ROLE_OK)coins=999999999;SV('cc',coins);SV('wins',wins);SV('own',own);SV('eq',eq);try{atmDraw()}catch(e){}};
 try{if(!LS('welcome17',0)){coins+=500;SV('welcome17',1);save();setTimeout(()=>{try{msg(['Welcome!','+500 Cheesy Coin'],'rgba(0,70,0,.7)',3.5)}catch(e){}},1500)}}catch(e){}
 // ---- AUDIO (canzoncina Jingle Bells: allegra in lobby, lenta e stonata nella casa)
 let AC,mg,rv,rvg;function vrMic(){try{if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'microphone'}).then(r=>{if(r.state==='granted')micInit()}).catch(()=>{})}catch(e){}}
@@ -2143,7 +2149,7 @@ const KM=[
 let XP=+LS('xp',0)||0;const need=L=>80+25*L,lvOf=x=>{let L=0;while(L<99&&x>=need(L))x-=need(L),L++;return L},xpIn=x=>{let L=0;while(L<99&&x>=need(L))x-=need(L),L++;return x};
 const myLv=()=>lvOf(XP),unl=i=>!!window.ALLMON||KM[i].l<=myLv();
 function xpAdd(n){const a=myLv();XP+=n;SV('xp',XP);const b=myLv();try{if(b>a){const u=KM.filter(k=>k.l>a&&k.l<=b).map(k=>'🔓 '+k.n);msg(['⭐ LEVEL UP! LV '+b].concat(u),'rgba(60,40,0,.85)',4)}else msg(['+'+n+' XP'],'rgba(40,30,0,.7)',1.8)}catch(e){}}
-BM.mk={};window.ALLMON=1;BM.kp=null;
+BM.mk={};if(window.CL_ROLE_OK)window.ALLMON=1;BM.kp=null;
 const myK=()=>{if(BM.mk[me()]==null){const k=+LS('mk',0)||0;BM.mk[me()]=unl(k)?k:0}return BM.mk[me()]};
 const kOf=id=>{if(id==null)return 0;if(BM.mk[id]!=null)return BM.mk[id];let h=0;String(id).split('').forEach(c=>h=(h*31+c.charCodeAt(0))>>>0);return h%KM.length};
 function mkM(o){const g=new T.Group(),S=(c,r)=>new T.MeshStandardMaterial({color:c,roughness:r==null?.85:r}),E=new T.MeshBasicMaterial({color:o.e}),sk=S(o.c),bl=new T.MeshBasicMaterial({color:0x020202}),H=o.h,A=(m,x,y,z)=>{m.position.set(x,y,z);g.add(m);return m};
@@ -3359,7 +3365,7 @@ window.V17=1;
 // ===== PORTA "STAFF ONLY" (stile foto: cemento verde, scritta ciano pixel, porta verde chiaro luminosa) + STANZA MARTELLI =====
 // BAN e KICK: solo OWNER. FREEZE (10s): OWNER e STAFF. Gli altri non entrano (porta chiusa e solida).
 (function(){try{
-const ROLE='owner';
+const ROLE=window.CL_ROLE_OK?'owner':'normal';
 const ok=()=>ROLE==='staff'||ROLE==='owner';
 const DENTRO=ok(); // l'interno della staff room esiste solo per STAFF e OWNER
 const DZ=8,HW=1.0,OH=2.4,RX=4.0,RZ0=8.15,RZ1=16.15;
@@ -3728,8 +3734,8 @@ function atkOk(m,v){const n=performance.now();if(m.id===me())return ATK.me>n;if(
 // Ogni giocatore controlla la firma da solo: un file modificato senza la chiave privata NON puo' kickare, bannare o freezare nessuno.
 (function(){try{
 if(window.__CLAC)return;window.__CLAC=1;
-const PUB={"owner":{"kty":"EC","crv":"P-256","x":"HnibAYRpE8p6lDhXnHLmS5veQPr2Q9pFOaPZOVoFRSI","y":"7jPMdX7r3fV1u--52-7Sjd6gNv5PfqjZ0_VcHn7thFY"},"staff":{"kty":"EC","crv":"P-256","x":"i2yHNlZwC3hvcAJJmkgLp8_1RNCcJm8j9vedfQUxMrU","y":"w39DF0xeBDZ1l1dbxwuwQX6K-3r78-Vwb65XZ-iBQm0"}};
-const PRIV={"r":"owner","k":{"kty":"EC","crv":"P-256","x":"HnibAYRpE8p6lDhXnHLmS5veQPr2Q9pFOaPZOVoFRSI","y":"7jPMdX7r3fV1u--52-7Sjd6gNv5PfqjZ0_VcHn7thFY","d":"YzmJaVL2TAI0If29sZDr8Owg7Nn7iPgYvCV_iIzp0NA"}};
+const PUB={"owner":{"kty":"EC","crv":"P-256","x":"bo30owRX8SRCMWcM8iLD08BXovCPPR3rMaktmLTZ0U4","y":"nKW94LEPb47rqt3jrU--JI92kxq94PaMUSGweSRyp4Y"},"staff":{"kty":"EC","crv":"P-256","x":"fVRWK4DW8WxEdPG24rlYg87Md1Q4EYSOgKU-XgpkHEo","y":"I-16YuNy0nKAZy8KEIMkZKI_PS_aXBTx2LjG-pHy2rE"}};
+const PRIV={"r":"owner","s":"HbmMal4s+IPhlNlGwD2BVA==","i":"jaMWUW5W2Y/uRgvZ","c":"ZakkJELA4C/tqy8RWJ6GQMPg3TfFO8at0f4M2ZHxx8yQE/kIiMgMsKSPWSW3uNpBQVXPShDxyD9BOOm/BDx4vN+UTVLCe27oJgOwKpaLMxmWzDeGHdKTXTS0DO+Zoy/GTIyGh8ZSOJYqrEdLPINiFhKGIJLYR9JIyew1wjMDKsCs/kxFBmA7jCTeZ7TzdSOC6AU4XVfh3e4+WH0G3A6y3ai5YEfaOVpr9BFcWxHTTbykS7PTfVn4tOGDKi61sY1M","n":300000};
 const SUB=(window.crypto&&crypto.subtle)||null,enc=new TextEncoder();
 const ALG={name:'ECDSA',namedCurve:'P-256'},SIG={name:'ECDSA',hash:'SHA-256'},FRESH=9000,NOW=()=>performance.now();
 const b64=u=>{let s='';new Uint8Array(u).forEach(b=>s+=String.fromCharCode(b));return btoa(s)};
@@ -3788,12 +3794,33 @@ const _nd=netData;netData=function(id,d){
 
 // --- invio della propria firma (solo file OWNER / STAFF) ---
 if(PRIV&&SUB){
- const myK=SUB.importKey('jwk',PRIV.k,ALG,false,['sign']);myK.catch(e=>console.warn('[ANTICHEAT] chiave',e));
+ // 🔑 la chiave segreta e' cifrata con la password (PBKDF2 + AES-GCM): senza password il file e' un file normale
+ const PWK='clac_pw_'+PRIV.r,RN=PRIV.r==='owner'?'OWNER':'STAFF';let unl;const myK=new Promise(r=>{unl=r});
+ async function tryPw(pw){
+  const base=await SUB.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  const aes=await SUB.deriveKey({name:'PBKDF2',salt:ub64(PRIV.s),iterations:PRIV.n,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await SUB.decrypt({name:'AES-GCM',iv:ub64(PRIV.i)},aes,ub64(PRIV.c));
+  return SUB.importKey('jwk',JSON.parse(new TextDecoder().decode(pt)),ALG,false,['sign'])}
+ const lb=document.createElement('button');
+ lb.style.cssText='display:block;margin:10px auto;padding:12px 18px;font-size:17px;font-weight:bold;border-radius:10px;border:0;color:#fff;background:#b8860b;touch-action:manipulation';
+ const lbSet=(t,c)=>{lb.textContent=t;lb.style.background=c};
+ lbSet('🔑 LOGIN '+RN,'#b8860b');
+ const ui=document.getElementById('ui');if(ui){const h=ui.querySelector('h1');h&&h.nextSibling?ui.insertBefore(lb,h.nextSibling):ui.appendChild(lb)}
+ const getPw=()=>{try{return localStorage.getItem(PWK)}catch(e){return null}},setPw=v=>{try{v===null?localStorage.removeItem(PWK):localStorage.setItem(PWK,v)}catch(e){}};
+ let busyL=0;
+ lb.onclick=async e=>{e&&e.stopPropagation&&e.stopPropagation();if(busyL)return;
+  if(window.CL_UNLOCKED){if(confirm('Logout '+RN+'? (you will need the password again)')){setPw(null);location.reload()}return}
+  const pw=prompt('🔑 Password '+RN+':');if(!pw)return;busyL=1;lbSet('⏳ Checking...','#555');
+  try{await tryPw(pw.trim());setPw(pw.trim());location.reload()}catch(x){busyL=0;lbSet('🔑 LOGIN '+RN,'#b8860b');alert('❌ Wrong password')}};
+ const saved=getPw();
+ if(saved){lbSet('⏳ '+RN+' login...','#555');
+  tryPw(saved).then(k=>{window.CL_UNLOCKED=true;unl(k);lbSet('🔓 '+RN+' ✔ (tap = logout)','#1a7a2a')})
+   .catch(()=>{setPw(null);location.reload()})};
  let sig='',sigId='',busy=0,last=0,lh=-1;
  const hid=()=>PRIV.r==='owner'&&window.IS_OWNER!==true?1:0;
  const pkt=()=>({t:'Xau',r:PRIV.r,id:NET.id,g:sig,h:hid()});
  function tick(force){
-  if(!NET.on||!NET.id)return;
+  if(!window.CL_UNLOCKED||!NET.on||!NET.id)return;
   if(sigId!==NET.id){if(busy)return;busy=1;const id=NET.id;
    myK.then(k=>SUB.sign(SIG,k,enc.encode(txt(PRIV.r,id)))).then(s=>{sig=b64(s);sigId=id;busy=0;tick(1)}).catch(e=>{busy=0;console.warn('[ANTICHEAT] firma',e)});return}
   const n=NOW(),h=hid();if(force||h!==lh||n-last>2500){lh=h;last=n;try{netBroadcast(pkt())}catch(e){}}}
